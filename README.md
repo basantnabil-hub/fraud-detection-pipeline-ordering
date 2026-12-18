@@ -10,7 +10,7 @@ The study evaluates 35 configurations, including a non-augmented baseline. Five 
 | --- | --- |
 | S1 and S5. ULB and BAF performance | The per-seed results CSV for the corresponding dataset. |
 | S2. Cleaning counts | `Results/cleaning_counts_per_seed.csv`. |
-| S3 and S4. Paired ULB comparisons | ULB per-seed results, matched by classifier and seed. The S3 calculation is included below. |
+| S3 and S4. Paired ULB comparisons | ULB per-seed results, matched by classifier and seed. The example below reproduces the mean precision gaps and the two sets of Holm-adjusted t-test results in S3. |
 | S6(a–h). Threshold sensitivity and descriptive metric rankings | The `threshold_analysis` section of the individual run records for grid thresholds, and the `metrics` section for 0.35. |
 | S6(i). BAF F1-score and PR-AUC ranks | BAF per-seed results, ranked across all 35 configurations within each classifier. |
 | Implementation details: ULB synthetic sample allocation | The `sample_origins` section of the GAN-SMOTE and SMOTE-GAN run records. |
@@ -78,12 +78,21 @@ for name, factor in [('paired', sqrt(1 / 5)),
 print(by_model.loc[['xgb', 'rf', 'nn'], ['mean', 'paired_holm_p', 'corrected_holm_p']].round(4))
 ```
 
+The unrounded precision differences yield these results. The two columns of adjusted p-values refer to separate families of three classifier comparisons. The overlap correction uses an approximation, and all comparisons are exploratory.
+
+| Classifier | Mean precision difference | Paired test, Holm p | Overlap correction, Holm p |
+| --- | ---: | ---: | ---: |
+| XGBoost | 0.1449 | 0.0196 | 0.0870 |
+| RF | 0.0793 | 0.0196 | 0.0870 |
+| FNN | 0.0622 | 0.0850 | 0.2177 |
+
 ### Reproduce the threshold and metric rankings (Table S6)
 
-The following code continues from the first example. It reads the archived JSON files directly from the six ZIPs, retains the 35 paper configurations and uses the recorded F1-scores. The grid is descriptive and was not used to tune a new decision threshold on the test sets.
+The following code continues from the first example. It reads the individual JSON records in the six ZIPs and filters to the 35 paper configurations. It reproduces the ULB precision comparison, BAF means and F1-score ranks, ULB baseline ranks, and BAF metric comparisons. The grid is descriptive and was not used to tune a new decision threshold on the test sets.
 
 ```python
 import json
+from math import sqrt
 from zipfile import ZipFile
 
 paper_pipelines = set(pipeline_labels['pipeline'])
@@ -91,6 +100,14 @@ model_order = ['xgb', 'rf', 'nn']
 thresholds = [0.10, 0.20, 0.30, 0.35, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90]
 records = []
 allocations = []
+
+def grid_row(key, threshold, entry):
+    tp, fp, tn, fn = (int(entry[k]) for k in ['TP', 'FP', 'TN', 'FN'])
+    den = sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+    mcc = (tp * tn - fp * fn) / den if den else 0.0
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    f1 = 2 * tp / (2 * tp + fp + fn) if tp else 0.0
+    return (*key, threshold, f1, precision, mcc, tp + fp)
 
 for dataset, folder in [('CC', 'CC Dataset'), ('BAF', 'BAF Dataset')]:
     for archive in sorted((root / folder).glob('*.zip')):
@@ -106,19 +123,40 @@ for dataset, folder in [('CC', 'CC Dataset'), ('BAF', 'BAF Dataset')]:
                 for entry in run['threshold_analysis']:
                     threshold = round(entry['threshold'], 2)
                     if threshold in thresholds and threshold != 0.35:
-                        records.append((*key, threshold, entry['f1'], entry['precision']))
+                        records.append(grid_row(key, threshold, entry))
                 metrics = run['metrics']
-                records.append((*key, 0.35, metrics['F1_pos'], metrics['Precision_pos']))
+                records.append(grid_row(key, 0.35, metrics))
                 if dataset == 'CC' and pipeline in {'gan_smote', 'smote_gan'}:
                     origins = run['sample_origins']
                     allocations.append((*key, int(origins['GAN_GENERATED']),
                                         int(origins['SMOTE_GENERATED'])))
 
-sweep = pd.DataFrame(records, columns=keys + ['seed', 'threshold', 'F1', 'Precision'])
+sweep = pd.DataFrame(records, columns=keys + ['seed', 'threshold', 'F1', 'Precision', 'MCC', 'Alerts'])
 assert len(sweep) == 10500
 assert not sweep.duplicated(keys + ['seed', 'threshold']).any()
 assert sweep.groupby(keys + ['threshold'])['seed'].agg(set).map(lambda group: group == seeds).all()
 assert sweep.groupby(keys)['threshold'].agg(set).map(lambda group: group == set(thresholds)).all()
+
+# Table S6(a). Compute the paired precision gap before rounding.
+ulb = sweep.loc[sweep['dataset'].eq('CC')]
+precision = ulb.groupby(['classifier', 'threshold', 'pipeline'])['Precision'].mean().unstack()
+comparison = precision[['gan_smote', 'smote_gan']].copy()
+comparison['gap'] = comparison['gan_smote'] - comparison['smote_gan']
+assert comparison['gap'].gt(0).all() and len(comparison) == 30
+print(comparison.round(4))
+
+# Tables S6(b–g). Compute ranks before filtering to the four displayed configurations.
+baf_grid = sweep.loc[sweep['dataset'].eq('BAF')]
+values = baf_grid.groupby(['classifier', 'threshold', 'pipeline'])[['Precision', 'F1', 'MCC']].mean()
+values['rank'] = values.groupby(level=['classifier', 'threshold'])['F1'].rank(
+    ascending=False, method='min').astype(int)
+subset = ['baseline', 'smote_enn', 'gan_smote', 'smote_gan']
+for model in model_order:
+    frame = values.loc[model]
+    print(frame[frame.index.get_level_values('pipeline').isin(subset)].round(4))
+    print(frame['rank'].unstack('threshold').reindex(index=pipeline_labels['pipeline'],
+                                                       columns=thresholds).to_string())
+assert sweep.loc[sweep['threshold'].eq(0.35), 'Alerts'].gt(0).all()
 
 # Table S6(h): ULB baseline F1 ranks, across all 35 configurations.
 ulb_grid = sweep.loc[sweep['dataset'].eq('CC')]
@@ -144,7 +182,9 @@ assert counts['Total'].eq(21769).all()
 print(counts.groupby('pipeline')[['GAN', 'SMOTE', 'Total']].first())
 ```
 
-Expected ULB baseline F1 ranks (Table S6(h)):
+The grid uses a positive prediction for scores at or above each threshold. When no fraud alerts were raised, precision, F1-score and MCC were recorded as zero before averaging. This occurred only on BAF and never at 0.35.
+
+Expected ULB baseline F1 ranks (Table S6(h))
 
 | Classifier | 0.10 | 0.20 | 0.30 | 0.35 | 0.40 | 0.50 | 0.60 | 0.70 | 0.80 | 0.90 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -152,7 +192,7 @@ Expected ULB baseline F1 ranks (Table S6(h)):
 | RF | 1 | 1 | 1 | 1 | 6 | 27 | 35 | 35 | 35 | 35 |
 | FNN | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 6 | 7 |
 
-Expected BAF results (Table S6(i)):
+Expected BAF results (Table S6(i))
 
 | Classifier | Configuration | Mean F1-score | F1 rank | Mean PR-AUC | PR-AUC rank |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -165,7 +205,7 @@ Expected BAF results (Table S6(i)):
 
 F1 uses the main threshold of 0.35. PR-AUC uses the precision–recall curve across thresholds. Both rankings use unrounded five-seed means, with rank 1 indicating the highest mean. The BAF comparisons remain descriptive because some configurations used different subsamples.
 
-Expected ULB sample counts per training partition:
+Expected ULB sample counts per training partition
 
 | Configuration | GAN-generated fraud | SMOTE-generated fraud | Total synthetic fraud |
 | --- | ---: | ---: | ---: |
@@ -207,13 +247,15 @@ In seed order, 319, 270, 301, 326 and 280 test rows match training rows. Of thos
 | `cleaning_counts.csv` | Means and sample standard deviations of legitimate-row removals. |
 | Three ZIPs per dataset directory | One per classifier. Each contains 190 successful run JSON files under `individual_runs/`, alongside summary and diagnostic outputs. |
 
-- Precision, recall, F1-score, MCC and confusion counts in the per-seed CSVs use the fixed threshold of 0.35. PR-AUC is trapezoidal area under the precision–recall curve (`precision_recall_curve` followed by `auc(recall, precision)`). ROC-AUC and PR-AUC use the scores across decision thresholds.
+- Precision, recall, F1-score, MCC and confusion counts in the per-seed CSVs use the fixed threshold of 0.35. PR-AUC is trapezoidal area under the precision–recall curve (`precision_recall_curve` followed by `auc(recall, precision)`). ROC-AUC and PR-AUC use the scores across decision thresholds. For the paper, read PR-AUC from `metrics.AUC_PR` in each run record. The auxiliary `synthetic_quality` diagnostics are separate from the main evaluation.
 - Use the five per-seed values for sample standard deviations. Historical summaries also exist in the ZIPs, some using population standard deviations. Each ZIP contains three exploratory configurations beyond the paper set (`smote_plus_gan_5050`, `cluster_enn_gan`, `cluster_gan_enn`). Filtering by `paper_pipelines.csv` gives the 1,050 paper records among 1,140 archived records.
 - Each JSON’s top-level `threshold_analysis` holds metrics at 0.10 through 0.90 in 0.10 increments. Its `metrics` object holds the main result at 0.35. Full test score vectors are unavailable. The saved XGBoost arrays contain 2,000 scores per run. Profit fields in historical outputs use fixed illustrative cost assumptions.
 
 ## Run the models
 
 Obtain the original dataset separately. The default input filenames are `creditcard.csv` for [ULB](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and `Base.csv` for [BAF](https://github.com/feedzai/bank-account-fraud). ULB contains 284,807 transactions with target `Class`. The BAF loader selects a stratified 250,000-row subsample with target `fraud_bool`.
+
+The current runner selects a BAF subsample when loading the dataset and then applies the five split seeds to that subsample. Some historical batches used different subsamples. Reproduce the reported BAF ranks from the archived results. A fresh training run may give different ranks.
 
 The archived runs used Google Colab with a T4 GPU. The archive does not include a complete historical package manifest. For a new run, use a Python environment supported by both TensorFlow and PyTorch. The maintained code imports the model libraries when starting the runner, including for a tree-only batch.
 
