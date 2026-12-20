@@ -251,13 +251,25 @@ In seed order, 319, 270, 301, 326 and 280 test rows match training rows. Of thos
 - Use the five per-seed values for sample standard deviations. Historical summaries also exist in the ZIPs, some using population standard deviations. Each ZIP contains three exploratory configurations beyond the paper set (`smote_plus_gan_5050`, `cluster_enn_gan`, `cluster_gan_enn`). Filtering by `paper_pipelines.csv` gives the 1,050 paper records among 1,140 archived records.
 - Each JSON’s top-level `threshold_analysis` holds metrics at 0.10 through 0.90 in 0.10 increments. Its `metrics` object holds the main result at 0.35. Full test score vectors are unavailable. The saved XGBoost arrays contain 2,000 scores per run. Profit fields in historical outputs use fixed illustrative cost assumptions.
 
+## Software environment
+
+The experiments used an NVIDIA T4 GPU. The following software versions were recorded in Google Colab.
+
+| Software | Version | Software | Version |
+| --- | --- | --- | --- |
+| Python | 3.13 | TensorFlow | 2.21.0 |
+| NumPy | 2.1.3 | Keras | 3.15.1 |
+| pandas | 2.2.3 | PyTorch | 2.11.0+cu130 |
+| SciPy | 1.16.3 | Matplotlib | 3.10.0 |
+| scikit-learn | 1.6.1 | joblib | 1.6.0 |
+
 ## Run the models
 
 Obtain the original dataset separately. The default input filenames are `creditcard.csv` for [ULB](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and `Base.csv` for [BAF](https://github.com/feedzai/bank-account-fraud). ULB contains 284,807 transactions with target `Class`. The BAF loader selects a stratified 250,000-row subsample with target `fraud_bool`.
 
 The current runner selects a BAF subsample when loading the dataset and then applies the five split seeds to that subsample. Some historical batches used different subsamples. Reproduce the reported BAF ranks from the archived results. A fresh training run may give different ranks.
 
-The archived runs used Google Colab with a T4 GPU. The archive does not include a complete historical package manifest. For a new run, use a Python environment supported by both TensorFlow and PyTorch. The maintained code imports the model libraries when starting the runner, including for a tree-only batch.
+For a new run, use a Python environment supported by both TensorFlow and PyTorch. The maintained code imports the model libraries when starting the runner, including for a tree-only batch.
 
 ```bash
 python -m venv .venv
