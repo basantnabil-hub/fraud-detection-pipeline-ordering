@@ -8,7 +8,9 @@ The study evaluates 35 configurations, including a non-augmented baseline. Five 
 
 | Supplementary table | Archived source |
 | --- | --- |
-| S1 and S5. ULB and BAF performance | The per-seed results CSV for the corresponding dataset. |
+| S1(a–d) and S5. ULB and BAF performance | The per-seed results CSV for the corresponding dataset. |
+| S1(e). ULB sensitivity to matched fraud records | Per-seed TP and FP counts from the ULB CSV and the matched fraud counts in Table S1(a). |
+| S1(f–g). ULB results at 284 alerts | The `Recall@0.5%` and `test_fraud_count` fields under `metrics` in each ULB run record. |
 | S2. Cleaning counts | `Results/cleaning_counts_per_seed.csv`. |
 | S3 and S4. Paired ULB comparisons | ULB per-seed results, matched by classifier and seed. The example below reproduces the mean precision gaps and the two sets of Holm-adjusted t-test results in S3. |
 | S6(a–h). Threshold sensitivity and descriptive metric rankings | The `threshold_analysis` section of the individual run records for grid thresholds, and the `metrics` section for 0.35. |
@@ -100,6 +102,7 @@ model_order = ['xgb', 'rf', 'nn']
 thresholds = [0.10, 0.20, 0.30, 0.35, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90]
 records = []
 allocations = []
+fixed_alerts = []
 
 def grid_row(key, threshold, entry):
     tp, fp, tn, fn = (int(entry[k]) for k in ['TP', 'FP', 'TN', 'FN'])
@@ -126,6 +129,11 @@ for dataset, folder in [('CC', 'CC Dataset'), ('BAF', 'BAF Dataset')]:
                         records.append(grid_row(key, threshold, entry))
                 metrics = run['metrics']
                 records.append(grid_row(key, 0.35, metrics))
+                if dataset == 'CC':
+                    assert int(metrics['n_test'] * 0.005) == 284 and metrics['test_fraud_count'] == 98
+                    detected = metrics['Recall@0.5%'] * metrics['test_fraud_count']
+                    assert abs(detected - round(detected)) < 1e-8
+                    fixed_alerts.append((*key, round(detected)))
                 if dataset == 'CC' and pipeline in {'gan_smote', 'smote_gan'}:
                     origins = run['sample_origins']
                     allocations.append((*key, int(origins['GAN_GENERATED']),
@@ -213,6 +221,30 @@ Expected ULB sample counts per training partition
 | SMOTE-GAN | 13,821 | 7,948 | 21,769 |
 
 The total number of synthetic records is the same for both sequences. The allocation between augmentation stages differs.
+
+### Compare a fixed threshold with 284 alerts (Tables S1(f–g))
+
+The preceding example collects the number of fraud cases among the highest-scoring 0.5% of ULB transactions in each run. This gives 284 alerts per test set, regardless of the decision threshold. Run the following block in the same session to compare the two review conditions.
+
+```python
+fixed = pd.DataFrame(fixed_alerts, columns=keys + ['seed', 'TP_284'])
+assert len(fixed) == 525 and not fixed.duplicated(keys + ['seed']).any()
+cc = runs.loc[runs['dataset'].eq('CC')].merge(fixed, on=keys + ['seed'], validate='one_to_one')
+assert len(cc) == 525
+cc['recall_284'] = cc['TP_284'] / 98
+print(cc.groupby(['classifier', 'pipeline'])['recall_284'].agg(['mean', 'std']).round(4).to_string())
+
+selected = ['baseline', 'enn_smote_gan']
+xgb = cc.loc[cc['classifier'].eq('xgb') & cc['pipeline'].isin(selected)]
+print(xgb.groupby('pipeline')[['TP', 'FP', 'TP_284']].mean().round(1))
+```
+
+The XGBoost results below are averages across five seeds.
+
+| ULB configuration | Fraud cases detected at 0.35 | False alerts at 0.35 | Fraud cases detected among 284 alerts |
+| --- | ---: | ---: | ---: |
+| Baseline | 80.2 | 5.2 | 88.0 |
+| ENN-SMOTE-GAN | 85.4 | 33.4 | 87.8 |
 
 ### Check ULB duplicate overlap before augmentation
 
