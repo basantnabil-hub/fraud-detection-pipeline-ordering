@@ -1,25 +1,56 @@
 # Fraud detection pipeline ordering
 
-Code and archived results for *A Pipeline Ordering Framework for Hybrid Data Augmentation and Cleaning in Fraud Detection Under Extreme Class Imbalance*, by Basant Nabil, Ehab Ezzat Hassanein and Noha Nagy Mohy.
+*A Pipeline Ordering Framework for Hybrid Data Augmentation and Cleaning in Fraud Detection Under Extreme Class Imbalance*
 
-The study evaluates 35 configurations, including a non-augmented baseline. Five seeds, three classifiers and two datasets give 1,050 paper runs. The primary analysis uses credit card transactions from the Machine Learning Group of the Université Libre de Bruxelles (ULB). The secondary comparison uses the Base variant of the Bank Account Fraud (BAF) suite, a synthetic dataset of account applications.
+**Basant N. Radwan, Ehab E. Hassanein and Noha N. Mohy**
+
+This repository contains the code and archived results for a study of how the order of data augmentation and cleaning affects fraud detection. The pipelines combine the synthetic minority oversampling technique (SMOTE), generative adversarial networks (GANs), edited nearest neighbors (ENN), Tomek Links and K-means clustering in different sequences.
+
+We evaluated 35 configurations, including a non-augmented baseline, with XGBoost, Random Forest (RF) and a feed-forward neural network (FNN). Five seeds per configuration and classifier give 525 runs per dataset and **1,050 reported runs** in total.
+
+The primary benchmark uses credit card transactions from the Université Libre de Bruxelles (ULB). The secondary analysis uses the Base scenario of the Bank Account Fraud (BAF) dataset, a synthetic dataset of bank account applications. BAF rankings are descriptive because some configurations used different subsamples.
+
+[Reproduce the reported summaries](#reproduce-the-reported-summaries) · [Software environment](#software-environment) · [Run the models](#run-the-models) · [Citation and data sources](#citation-and-data-sources)
+
+## Using the archive
+
+1. Download the [code and results package](https://github.com/basantnabil-hub/fraud-detection-pipeline-ordering/blob/4ec828c507ab9d5ba596087877c9d8154d9ec191/fraud-detection-pipeline-ordering.rar). If you use GitHub’s **Download ZIP**, extract the outer ZIP first.
+2. Extract the RAR file with a RAR5-compatible utility such as 7-Zip 23 or later, WinRAR or `unrar`. Some older versions of `unar` stop with a read error on two files in `Code/`.
+3. Start in the directory containing `Code/` and `Results/`. Leave the six ZIP files inside the dataset directories intact. The examples read them directly.
+
+### Study records
+
+The six ZIP files contain 1,140 successful runs. The reported analysis uses the 35 configurations in `Results/paper_pipelines.csv`. This excludes 90 exploratory runs across `smote_plus_gan_5050`, `cluster_enn_gan` and `cluster_gan_enn`. The included sequential SMOTE+GAN configuration has the identifier `union`.
+
+### Historical report labels
+
+All six `*_FINAL_REPORT.txt` files display a fixed 5% target, and the three BAF reports also display a credit card dataset label. The original reports are preserved. Use the directory names below to identify the datasets. Use the individual JSON records and per-seed CSVs to reproduce the results.
+
+| Archive directory | Dataset | Reported runs |
+| --- | --- | ---: |
+| `Results/CC Dataset/` | ULB credit card transactions | 525 |
+| `Results/BAF Dataset/` | BAF Base account applications | 525 |
+
+The study targeted **10% fraud at the end of the final augmentation stage**. Subsequent cleaning could raise the proportion by removing legitimate records. The baseline retained the original class distribution. In SMOTE+GAN, 5% was the intermediate target after SMOTE.
 
 ## Match the archive to the supplement
 
-| Supplementary table | Archived source |
+| Supplementary material | Archived source |
 | --- | --- |
-| S1(a–d) and S5. ULB and BAF performance | The per-seed results CSV for the corresponding dataset. |
-| S1(e). ULB sensitivity to matched fraud records | Per-seed TP and FP counts from the ULB CSV and the matched fraud counts in Table S1(a). |
-| S1(f–g). ULB results at 284 alerts | The `Recall@0.5%` and `test_fraud_count` fields under `metrics` in each ULB run record. |
-| S2. Cleaning counts | `Results/cleaning_counts_per_seed.csv`. |
-| S3 and S4. Paired ULB comparisons | ULB per-seed results, matched by classifier and seed. The example below reproduces the mean precision gaps and the two sets of Holm-adjusted t-test results in S3. |
-| S6(a–h). Threshold sensitivity and descriptive metric rankings | The `threshold_analysis` section of the individual run records for grid thresholds, and the `metrics` section for 0.35. |
-| S6(i). BAF F1-score and PR-AUC ranks | BAF per-seed results, ranked across all 35 configurations within each classifier. |
-| Implementation details: ULB synthetic sample allocation | The `sample_origins` section of the GAN-SMOTE and SMOTE-GAN run records. |
+| S1(a–d) and S5 — ULB and BAF performance and error counts | Use the per-seed CSV for each dataset. Rank configurations within each classifier using unrounded means. |
+| S1(e) — Sensitivity to matched ULB fraud records | Use per-seed true-positive (TP) and false-positive (FP) counts from the ULB CSV and matched fraud counts from S1(a). |
+| S1(f–g) — ULB performance at 284 alerts | Read `metrics` fields `Recall@0.5%` and `test_fraud_count` in each ULB run record. |
+| S2 — Training records removed | Use `Results/cleaning_counts_per_seed.csv` and `Results/cleaning_counts.csv`. |
+| S3(a–b) and S4 — Paired precision comparisons | Pair ULB per-seed results by classifier and seed. S3(a–b) compares GAN-SMOTE with SMOTE-GAN. S4 compares cleaning positions. |
+| S3(c) — ULB synthetic sample allocation and precision | Read `GAN_GENERATED` and `SMOTE_GENERATED` under `sample_origins` for `union`, `gan_smote` and `smote_gan`. Use the ULB CSV for precision at 0.35. |
+| S6(a–h) — Threshold sensitivity and F1-score ranks | Read `threshold_analysis` for the nine grid thresholds and `metrics` for 0.35. |
+| S6(i) — BAF F1-score and PR-AUC ranks | Rank all 35 configurations within each classifier using the BAF per-seed CSV. |
 
 ## Reproduce the reported summaries
 
-Download the [code and results package](https://github.com/basantnabil-hub/fraud-detection-pipeline-ordering/blob/4ec828c507ab9d5ba596087877c9d8154d9ec191/fraud-detection-pipeline-ordering.rar) and extract it with a RAR5-compatible utility such as 7-Zip 23 or later, WinRAR or `unrar`. Some older `unar` versions stop with a read error on two files in `Code/`. The commands below start in the directory containing `Code/` and `Results/`. GitHub’s **Download ZIP** adds an outer ZIP to extract first. The per-seed summaries require pandas (`python -m pip install pandas`). You can run this example without downloading either raw dataset or training a model.
+Run the Python examples in order in one session. The first example requires pandas (`python -m pip install pandas`). The paired tests also require SciPy (`python -m pip install scipy`). These examples use the archived outputs and require no model training. Only the final check of matched ULB records requires the original `creditcard.csv` and scikit-learn.
+
+### Load and check the per-seed results
 
 ```python
 from pathlib import Path
@@ -34,18 +65,21 @@ runs = pd.concat([
 ], ignore_index=True)
 
 keys = ['dataset', 'classifier', 'pipeline']
-seeds = {42, 456, 2566, 1011, 9842}
+seeds = {42, 456, 1011, 2566, 9842}
+model_order = ['xgb', 'rf', 'nn']
+model_names = {'xgb': 'XGBoost', 'rf': 'RF', 'nn': 'FNN'}
 assert len(pipeline_labels) == 35 and set(runs['pipeline']) == set(pipeline_labels['pipeline'])
 assert set(runs['dataset']) == {'CC', 'BAF'}
 assert set(runs['classifier']) == {'xgb', 'rf', 'nn'}
 assert len(runs) == 1050 and runs['success'].all()
+assert runs.groupby('dataset').size().eq(525).all()
 assert not runs.duplicated(keys + ['seed']).any()
 assert runs.groupby(keys)['seed'].agg(set).map(lambda group: group == seeds).all()
 assert runs['used_threshold'].eq(0.35).all()
 
 metrics = ['Precision', 'Recall', 'F1', 'MCC', 'PR_AUC', 'ROC_AUC', 'FP', 'FN']
 summary = runs.groupby(keys)[metrics].agg(['mean', 'std'])  # sample SD across five seeds
-print(summary.loc[('CC', slice(None), 'baseline'), ['F1', 'MCC']].round(4))
+print(summary.xs(('CC', 'baseline'), level=['dataset', 'pipeline'])[['F1', 'MCC']].round(4))
 
 baf = runs.loc[runs['dataset'] == 'BAF']
 mean_f1 = baf.groupby(['classifier', 'pipeline'])['F1'].mean()
@@ -53,11 +87,13 @@ ranks = mean_f1.groupby(level='classifier').rank(ascending=False, method='min')
 print(ranks[ranks == 1])
 ```
 
-The ULB baseline mean F1-scores are 0.8746 for XGBoost, 0.8783 for Random Forest and 0.8396 for the feed-forward neural network (FNN). At the study threshold of 0.35, `smote_enn` ranks first by mean F1-score on BAF for XGBoost and Random Forest. `cluster_smote_gan_enn` ranks first for FNN. Ranks use unrounded means.
+At the 0.35 threshold, the baseline had the highest mean F1-score and Matthews correlation coefficient (MCC) on ULB for all three classifiers. Its mean F1-scores were 0.8746 for XGBoost, 0.8783 for RF and 0.8396 for FNN. On BAF, `smote_enn` ranked first by mean F1-score for XGBoost and RF, and `cluster_smote_gan_enn` ranked first for FNN. Ranks use unrounded means.
 
-### Check the selected ULB precision comparison
+### Compare ULB precision by augmentation order (Table S3(a–b))
 
-The following example continues from `runs` above and requires SciPy (`python -m pip install scipy`). It pairs GAN–SMOTE and SMOTE–GAN by seed and compares their precision within each classifier. The conventional paired test and the repeated-holdout sensitivity calculation each have a three-classifier Holm adjustment. The sensitivity calculation uses the original outer ULB training and test sizes, including for the FNN, which also sets aside an internal training holdout.
+This comparison pairs GAN-SMOTE and SMOTE-GAN by seed within each classifier. A positive difference means higher precision for GAN-SMOTE. The two configurations differ in both stage order and synthetic sample allocation. The paired comparison uses these two configurations only.
+
+The conventional paired t-test and the overlap-corrected sensitivity analysis each use a separate Holm adjustment across three classifiers. The correction uses the original ULB training and test sizes for all classifiers, including the FNN, which reserves part of its training data for internal monitoring.
 
 ```python
 from math import sqrt
@@ -77,10 +113,10 @@ for name, factor in [('paired', sqrt(1 / 5)),
     holm = (p * list(range(len(p), 0, -1))).cummax().clip(upper=1)
     by_model[name + '_holm_p'] = holm
 
-print(by_model.loc[['xgb', 'rf', 'nn'], ['mean', 'paired_holm_p', 'corrected_holm_p']].round(4))
+print(by_model.loc[model_order, ['mean', 'paired_holm_p', 'corrected_holm_p']].round(4))
 ```
 
-The unrounded precision differences yield these results. The two columns of adjusted p-values refer to separate families of three classifier comparisons. The overlap correction uses an approximation, and all comparisons are exploratory.
+Differences were calculated before rounding. The five splits overlap, so the comparisons are exploratory. None of the overlap-corrected Holm p-values was below 0.05.
 
 | Classifier | Mean precision difference | Paired test, Holm p | Overlap correction, Holm p |
 | --- | ---: | ---: | ---: |
@@ -88,9 +124,9 @@ The unrounded precision differences yield these results. The two columns of adju
 | RF | 0.0793 | 0.0196 | 0.0870 |
 | FNN | 0.0622 | 0.0850 | 0.2177 |
 
-### Reproduce the threshold and metric rankings (Table S6)
+### Read the six result archives
 
-The following code continues from the first example. It reads the individual JSON records in the six ZIPs and filters to the 35 paper configurations. It reproduces the ULB precision comparison, BAF means and F1-score ranks, ULB baseline ranks, and BAF metric comparisons. The grid is descriptive and was not used to tune a new decision threshold on the test sets.
+This block collects the threshold results for Table S6, the allocation counts for Table S3(c) and the fixed-alert results for Table S1(f–g). Each of the 1,050 selected runs contributes ten observations, one at the study threshold of 0.35 and nine at thresholds from 0.10 to 0.90. The grid describes test-set sensitivity. It was not used to choose a new threshold.
 
 ```python
 import json
@@ -98,7 +134,7 @@ from math import sqrt
 from zipfile import ZipFile
 
 paper_pipelines = set(pipeline_labels['pipeline'])
-model_order = ['xgb', 'rf', 'nn']
+allocation_ids = ['union', 'gan_smote', 'smote_gan']
 thresholds = [0.10, 0.20, 0.30, 0.35, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90]
 records = []
 allocations = []
@@ -113,7 +149,9 @@ def grid_row(key, threshold, entry):
     return (*key, threshold, f1, precision, mcc, tp + fp)
 
 for dataset, folder in [('CC', 'CC Dataset'), ('BAF', 'BAF Dataset')]:
-    for archive in sorted((root / folder).glob('*.zip')):
+    archives = sorted((root / folder).glob('*.zip'))
+    assert len(archives) == 3
+    for archive in archives:
         with ZipFile(archive) as z:
             for name in z.namelist():
                 if 'individual_runs/' not in name or not name.endswith('.json'):
@@ -128,13 +166,14 @@ for dataset, folder in [('CC', 'CC Dataset'), ('BAF', 'BAF Dataset')]:
                     if threshold in thresholds and threshold != 0.35:
                         records.append(grid_row(key, threshold, entry))
                 metrics = run['metrics']
+                assert metrics['used_threshold'] == 0.35
                 records.append(grid_row(key, 0.35, metrics))
                 if dataset == 'CC':
                     assert int(metrics['n_test'] * 0.005) == 284 and metrics['test_fraud_count'] == 98
                     detected = metrics['Recall@0.5%'] * metrics['test_fraud_count']
                     assert abs(detected - round(detected)) < 1e-8
                     fixed_alerts.append((*key, round(detected)))
-                if dataset == 'CC' and pipeline in {'gan_smote', 'smote_gan'}:
+                if dataset == 'CC' and pipeline in allocation_ids:
                     origins = run['sample_origins']
                     allocations.append((*key, int(origins['GAN_GENERATED']),
                                         int(origins['SMOTE_GENERATED'])))
@@ -145,6 +184,12 @@ assert not sweep.duplicated(keys + ['seed', 'threshold']).any()
 assert sweep.groupby(keys + ['threshold'])['seed'].agg(set).map(lambda group: group == seeds).all()
 assert sweep.groupby(keys)['threshold'].agg(set).map(lambda group: group == set(thresholds)).all()
 
+assert sweep.loc[sweep['threshold'].eq(0.35), 'Alerts'].gt(0).all()
+```
+
+### Reproduce the threshold and metric rankings (Table S6)
+
+```python
 # Table S6(a). Compute the paired precision gap before rounding.
 ulb = sweep.loc[sweep['dataset'].eq('CC')]
 precision = ulb.groupby(['classifier', 'threshold', 'pipeline'])['Precision'].mean().unstack()
@@ -164,30 +209,20 @@ for model in model_order:
     print(frame[frame.index.get_level_values('pipeline').isin(subset)].round(4))
     print(frame['rank'].unstack('threshold').reindex(index=pipeline_labels['pipeline'],
                                                        columns=thresholds).to_string())
-assert sweep.loc[sweep['threshold'].eq(0.35), 'Alerts'].gt(0).all()
 
-# Table S6(h): ULB baseline F1 ranks, across all 35 configurations.
-ulb_grid = sweep.loc[sweep['dataset'].eq('CC')]
-mean_grid = ulb_grid.groupby(['classifier', 'threshold', 'pipeline'])['F1'].mean()
+# Table S6(h). Rank the ULB baseline among all 35 configurations.
+mean_grid = ulb.groupby(['classifier', 'threshold', 'pipeline'])['F1'].mean()
 grid_ranks = mean_grid.groupby(level=['classifier', 'threshold']).rank(ascending=False, method='min')
 baseline_ranks = grid_ranks.xs('baseline', level='pipeline').unstack('threshold')
 print(baseline_ranks.reindex(index=model_order, columns=thresholds).astype(int))
 
-# Table S6(i): BAF mean F1 and PR-AUC, with ranks among all 35 configurations.
+# Table S6(i). Compute BAF mean F1 and PR-AUC and rank all 35 configurations.
 baf_means = runs.loc[runs['dataset'].eq('BAF')].groupby(['classifier', 'pipeline'])[['F1', 'PR_AUC']].mean()
 baf_ranks = baf_means.groupby(level='classifier').rank(ascending=False, method='min').astype(int)
 baf_table = baf_means.join(baf_ranks.add_suffix('_rank'))
 selected = pd.MultiIndex.from_product([model_order, ['baseline', 'smote_enn']],
                                       names=['classifier', 'pipeline'])
 print(baf_table.reindex(selected)[['F1', 'F1_rank', 'PR_AUC', 'PR_AUC_rank']].round(4))
-
-# ULB synthetic sample allocation (Implementation details).
-counts = pd.DataFrame(allocations, columns=keys + ['seed', 'GAN', 'SMOTE'])
-counts['Total'] = counts['GAN'] + counts['SMOTE']
-assert len(counts) == 30 and not counts.duplicated(keys + ['seed']).any()
-assert counts.groupby('pipeline')[['GAN', 'SMOTE', 'Total']].nunique().eq(1).all().all()
-assert counts['Total'].eq(21769).all()
-print(counts.groupby('pipeline')[['GAN', 'SMOTE', 'Total']].first())
 ```
 
 The grid uses a positive prediction for scores at or above each threshold. When no fraud alerts were raised, precision, F1-score and MCC were recorded as zero before averaging. This occurred only on BAF and never at 0.35.
@@ -213,18 +248,39 @@ Expected BAF results (Table S6(i))
 
 F1 uses the main threshold of 0.35. PR-AUC uses the precision–recall curve across thresholds. Both rankings use unrounded five-seed means, with rank 1 indicating the highest mean. The BAF comparisons remain descriptive because some configurations used different subsamples.
 
-Expected ULB sample counts per training partition
+### Check synthetic sample allocation on ULB (Table S3(c))
 
-| Configuration | GAN-generated fraud | SMOTE-generated fraud | Total synthetic fraud |
-| --- | ---: | ---: | ---: |
-| GAN-SMOTE | 12,359 | 9,410 | 21,769 |
-| SMOTE-GAN | 13,821 | 7,948 | 21,769 |
+The three configurations below each have 15 records, one for every combination of three classifiers and five seeds. The code checks all 45 records and reports the number of synthetic fraud records **per training partition**. It also reproduces the GAN share and mean precision at 0.35.
 
-The total number of synthetic records is the same for both sequences. The allocation between augmentation stages differs.
+```python
+counts = pd.DataFrame(allocations, columns=keys + ['seed', 'GAN', 'SMOTE'])
+counts['Total'] = counts['GAN'] + counts['SMOTE']
+assert len(counts) == 45 and not counts.duplicated(keys + ['seed']).any()
+assert set(counts['pipeline']) == set(allocation_ids)
+assert counts.groupby('pipeline').size().eq(15).all()
+assert counts.groupby(keys)['seed'].agg(set).map(lambda group: group == seeds).all()
+assert counts.groupby('pipeline')[['GAN', 'SMOTE', 'Total']].nunique().eq(1).all().all()
+assert counts['Total'].eq(21769).all()
 
-### Compare a fixed threshold with 284 alerts (Tables S1(f–g))
+allocation = counts.groupby('pipeline')[['SMOTE', 'GAN', 'Total']].first().loc[allocation_ids]
+allocation['GAN share (%)'] = (100 * allocation['GAN'] / allocation['Total']).round(1)
+precision_035 = (runs.loc[runs['dataset'].eq('CC')]
+                 .groupby(['pipeline', 'classifier'])['Precision'].mean()
+                 .unstack().loc[allocation_ids, model_order].rename(columns=model_names))
+print(allocation.join(precision_035.round(4)))
+```
 
-The preceding example collects the number of fraud cases among the highest-scoring 0.5% of ULB transactions in each run. This gives 284 alerts per test set, regardless of the decision threshold. Run the following block in the same session to compare the two review conditions.
+| Configuration | Archive ID | SMOTE | GAN | Total | GAN share |
+| --- | --- | ---: | ---: | ---: | ---: |
+| SMOTE+GAN | `union` | 10,130 | 11,639 | 21,769 | 53.5% |
+| GAN-SMOTE | `gan_smote` | 9,410 | 12,359 | 21,769 | 56.8% |
+| SMOTE-GAN | `smote_gan` | 7,948 | 13,821 | 21,769 | 63.5% |
+
+All three configurations generated the same total number of synthetic fraud records. The allocation between stages differed. SMOTE+GAN used an intermediate fraud proportion of approximately 5%, GAN-SMOTE used 6% and SMOTE-GAN used 4%.
+
+### Compare a fixed threshold with 284 alerts (Table S1(f–g))
+
+Each ULB test set had 56,962 transactions, including 98 fraud cases. The post hoc comparison uses the highest-scoring 0.5% of transactions for each model. Rounding down gives 284 alerts per test set. Multiplying the archived recall at that review capacity by 98 recovers the number of detected fraud cases. This calculation is independent of the 0.35 decision threshold.
 
 ```python
 fixed = pd.DataFrame(fixed_alerts, columns=keys + ['seed', 'TP_284'])
@@ -235,16 +291,28 @@ cc['recall_284'] = cc['TP_284'] / 98
 print(cc.groupby(['classifier', 'pipeline'])['recall_284'].agg(['mean', 'std']).round(4).to_string())
 
 selected = ['baseline', 'enn_smote_gan']
-xgb = cc.loc[cc['classifier'].eq('xgb') & cc['pipeline'].isin(selected)]
-print(xgb.groupby('pipeline')[['TP', 'FP', 'TP_284']].mean().round(1))
+review = (cc.loc[cc['pipeline'].isin(selected)]
+          .groupby(['classifier', 'pipeline'])[['TP', 'FP', 'TP_284']].mean())
+print(review.loc['xgb'].round(1))
+detected = review['TP_284'].unstack().loc[model_order, selected]
+detected['difference'] = detected['enn_smote_gan'] - detected['baseline']
+print(detected.rename(index=model_names).round(1))
 ```
 
-The XGBoost results below are averages across five seeds.
+At the fixed threshold of 0.35, XGBoost with ENN-SMOTE-GAN detected an average of 5.2 additional fraud cases and generated 28.2 additional false alerts per ULB test set.
 
-| ULB configuration | Fraud cases detected at 0.35 | False alerts at 0.35 | Fraud cases detected among 284 alerts |
+| XGBoost configuration | Fraud cases detected at 0.35 | False alerts at 0.35 |
+| --- | ---: | ---: |
+| Baseline | 80.2 | 5.2 |
+| ENN-SMOTE-GAN | 85.4 | 33.4 |
+
+At a fixed review capacity of 284 alerts, the difference is the mean number of fraud cases detected by ENN-SMOTE-GAN minus the corresponding classifier’s own baseline. These five-seed comparisons are descriptive.
+
+| Classifier | Baseline | ENN-SMOTE-GAN | Difference per test set |
 | --- | ---: | ---: | ---: |
-| Baseline | 80.2 | 5.2 | 88.0 |
-| ENN-SMOTE-GAN | 85.4 | 33.4 | 87.8 |
+| XGBoost | 88.0 | 87.8 | −0.2 |
+| RF | 87.2 | 87.4 | +0.2 |
+| FNN | 84.2 | 86.0 | +1.8 |
 
 ### Check ULB duplicate overlap before augmentation
 
@@ -267,9 +335,19 @@ for seed in [42, 456, 2566, 1011, 9842]:
     print(seed, int(match.sum()), int(labels[test][match].sum()))
 ```
 
-In seed order, 319, 270, 301, 326 and 280 test rows match training rows. Of those, 8, 3, 4, 6 and 5 are fraud rows, respectively. Each test set contains 98 fraud rows. The matches establish equality of the recorded features and label, not the identity of the underlying transactions. Their effect on performance is unknown.
+The rows follow execution order. Table S1(a) lists the same counts by seed.
 
-### Files and metric conventions
+| Seed | Matching test records | Matching fraud records |
+| ---: | ---: | ---: |
+| 42 | 319 | 8 |
+| 456 | 270 | 3 |
+| 2566 | 301 | 4 |
+| 1011 | 326 | 6 |
+| 9842 | 280 | 5 |
+
+A match establishes equality of the 30 recorded predictors and the label. It cannot establish whether two rows represent the same underlying transaction. Table S1(e) uses the matched fraud counts to calculate a lower bound on the precision difference with the remaining predictions held fixed.
+
+## Files and metric conventions
 
 | Path under `Results/` | Contents |
 | --- | --- |
@@ -279,13 +357,15 @@ In seed order, 319, 270, 301, 326 and 280 test rows match training rows. Of thos
 | `cleaning_counts.csv` | Means and sample standard deviations of legitimate-row removals. |
 | Three ZIPs per dataset directory | One per classifier. Each contains 190 successful run JSON files under `individual_runs/`, alongside summary and diagnostic outputs. |
 
-- Precision, recall, F1-score, MCC and confusion counts in the per-seed CSVs use the fixed threshold of 0.35. PR-AUC is trapezoidal area under the precision–recall curve (`precision_recall_curve` followed by `auc(recall, precision)`). ROC-AUC and PR-AUC use the scores across decision thresholds. For the paper, read PR-AUC from `metrics.AUC_PR` in each run record. The auxiliary `synthetic_quality` diagnostics are separate from the main evaluation.
-- Use the five per-seed values for sample standard deviations. Historical summaries also exist in the ZIPs, some using population standard deviations. Each ZIP contains three exploratory configurations beyond the paper set (`smote_plus_gan_5050`, `cluster_enn_gan`, `cluster_gan_enn`). Filtering by `paper_pipelines.csv` gives the 1,050 paper records among 1,140 archived records.
-- Each JSON’s top-level `threshold_analysis` holds metrics at 0.10 through 0.90 in 0.10 increments. Its `metrics` object holds the main result at 0.35. Full test score vectors are unavailable. The saved XGBoost arrays contain 2,000 scores per run. Profit fields in historical outputs use fixed illustrative cost assumptions.
+- Precision, recall, F1-score, MCC and confusion counts in the per-seed CSVs use the fixed threshold of 0.35. PR-AUC is the trapezoidal area under the precision–recall curve (`precision_recall_curve` followed by `auc(recall, precision)`). ROC-AUC and PR-AUC use the scores across decision thresholds. For the paper, read PR-AUC from `metrics.AUC_PR` in each run record. The auxiliary `synthetic_quality` diagnostics are separate from the main evaluation.
+- Calculate the sample standard deviation across five seeds (`ddof=1`) for each reported value. Some historical summaries use population standard deviations and include the three exploratory configurations. Use the per-seed results for the manuscript and supplementary tables.
+- Each JSON’s top-level `threshold_analysis` holds metrics at 0.10 through 0.90 in 0.10 increments. Its `metrics` object holds the main result at 0.35. The saved XGBoost arrays contain 2,000 scores per run. Use the archived `Recall@0.5%` field for the 284-alert analysis. Profit fields in historical outputs use fixed illustrative cost assumptions.
 
 ## Software environment
 
-The experiments used an NVIDIA T4 GPU. The following software versions were recorded in Google Colab.
+The reported results come from the 1,050 runs completed in Google Colab on an NVIDIA T4 GPU from **6 to 27 June 2026**. The 6 June session used TensorFlow 2.19.0. Matplotlib 3.10.0 generated the archived plots. The dates in the ZIP filenames differ from the execution dates recorded in the individual JSON files.
+
+The table lists the software versions recorded in Google Colab during **selected ULB and BAF reruns on 31 October 2026 (UTC)**. The manuscript and supplementary tables use the June results throughout.
 
 | Software | Version | Software | Version |
 | --- | --- | --- | --- |
@@ -295,19 +375,21 @@ The experiments used an NVIDIA T4 GPU. The following software versions were reco
 | SciPy | 1.16.3 | Matplotlib | 3.10.0 |
 | scikit-learn | 1.6.1 | joblib | 1.6.0 |
 
+The implementation used XGBoost for gradient boosting and imbalanced-learn for SMOTE, ENN and Tomek Links. It used scikit-learn for preprocessing, K-means and RF, TensorFlow/Keras for the FNN, and PyTorch for the guided GAN.
+
 ## Run the models
 
 Obtain the original dataset separately. The default input filenames are `creditcard.csv` for [ULB](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and `Base.csv` for [BAF](https://github.com/feedzai/bank-account-fraud). ULB contains 284,807 transactions with target `Class`. The BAF loader selects a stratified 250,000-row subsample with target `fraud_bool`.
 
 The current runner selects a BAF subsample when loading the dataset and then applies the five split seeds to that subsample. Some historical batches used different subsamples. Reproduce the reported BAF ranks from the archived results. A fresh training run may give different ranks.
 
-For a new run, use a Python environment supported by both TensorFlow and PyTorch. The maintained code imports the model libraries when starting the runner, including for a tree-only batch.
+For a new training run, use Python 3.10 or later and choose a version supported by both TensorFlow and PyTorch. The maintained code imports the model libraries when starting the runner, including for a tree-only batch.
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it with `source .venv/bin/activate` on Linux or macOS, or `.venv\Scripts\activate` in the Windows command prompt. Install the training dependencies and inspect the options.
+Activate it with `source .venv/bin/activate` on Linux or macOS, or `.venv\Scripts\activate` in the Windows command prompt. Install the training dependencies and inspect the options. The installation command uses unpinned packages for a new environment.
 
 ```bash
 python -m pip install numpy pandas scipy scikit-learn imbalanced-learn xgboost matplotlib tensorflow torch
@@ -326,7 +408,9 @@ For the paired XGBoost comparison, select the pipeline names individually.
 python Code/run.py --dataset ulb --data-path /path/to/creditcard.csv --classifier xgb --pipelines gan_smote smote_gan --output-name ulb_xgb_order
 ```
 
-`--classifier all --pipelines all` schedules 525 runs for one dataset. For BAF, pass `--dataset baf`, the path to `Base.csv` and a separate output name. Calling `python Code/run.py` without arguments opens the interactive menu. In Colab, use `%run Code/run.py` from the extracted project directory. Use a fresh output name when changing data or configuration. The runner can otherwise reuse successful runs already saved under that name.
+`--classifier all --pipelines all` schedules 525 runs for one dataset. For BAF, pass `--dataset baf`, the path to `Base.csv` and a separate output name. For local runs, specify `--data-path`. The runner writes to `./thesis_experiments/<dataset>_<output-name>/`. Use a fresh output name when changing the data or configuration because the runner can reuse successful runs saved under the same name.
+
+Calling `python Code/run.py` without arguments opens the interactive menu. The default paths are `/content/creditcard.csv` and `/content/Base.csv`. In Colab, use `%run Code/run.py` from the extracted project directory.
 
 ## Implementation details
 
@@ -338,15 +422,30 @@ python Code/run.py --dataset ulb --data-path /path/to/creditcard.csv --classifie
 | `classifiers.py`, `train_eval.py` | Classifier construction, fitting and scoring. |
 | `run.py` | Entry point, seeds, batch selection, metric aggregation and output files. |
 
-- Experimental splits allocate 70% to training, 10% to validation and 20% to testing. The execution seed order is 42, 456, 2566, 1011 and 9842. Standardization uses the training partition. Sampling and cleaning operate on training data. The 0.35 threshold was selected during preliminary ULB experiments and held fixed in the final runs on both datasets. The outer 10% validation partition was not used for fitting or threshold selection in the final runs. FNN training reserves a separate 10% of its shuffled pipeline input for internal monitoring and uses final-epoch weights.
-- In the maintained code, the default `smotified` backend uses a guided PyTorch GAN. The discriminator sees original fraud as its real examples. The generator’s guidance pool depends on pipeline position. The `ctgan` package is an optional alternative backend.
-- The augmentation target is 10% fraud before any subsequent cleaning. In `smote_gan`, SMOTE first targets 4%. In `gan_smote`, GAN first targets 6%. These two configurations differ in both sequence and intermediate target. `union` is the manuscript’s sequential SMOTE+GAN variant, with a 5% intermediate target. A `cluster_` prefix selects within-cluster SMOTE at the SMOTE stage.
-- On BAF, category levels are read from the full Base file. Numeric imputation medians come from the selected subsample before splitting. The loader treats −1 as missing in four count fields. Negative `intended_balcon_amount` and `session_length_in_minutes` of −1 remain numerical inputs, although the dataset authors designate these values as missing. Some archived configurations used different subsamples. Test-index checksums use the first 2,000 positions within a subsample. The original source row IDs are unavailable, so the cross-configuration BAF ranks are descriptive. Augmentation operates on the numerical representation, and synthetic one-hot values can be fractional or violate category constraints. [BAF datasheet](https://github.com/feedzai/bank-account-fraud/blob/main/documents/datasheet.pdf)
+### Splitting, preprocessing and training
+
+- The stratified split allocates 70% to training, 10% to validation and 20% to testing. The execution seed order is 42, 456, 2566, 1011 and 9842. Constant-feature removal and standardization are fitted on the training partition. Augmentation and cleaning use the training data only.
+- The decision threshold of 0.35 was selected using preliminary ULB validation results and then fixed for all configurations and classifiers on both datasets. The outer validation partition was not used for fitting or threshold selection in the final runs.
+- The FNN reserves 10% of its shuffled training input for internal monitoring, after resampling for augmented configurations. It uses the final weights after 100 epochs.
+
+### Augmentation and cleaning
+
+- The default `smotified` backend implements a guided GAN in PyTorch. The discriminator uses original training fraud as its real examples. The generator’s guidance pool includes the fraud samples available at the GAN stage. When SMOTE precedes the GAN, this pool can include synthetic samples. The code also supports an optional `ctgan` backend.
+- A `cluster_` prefix means that K-means with five clusters is fitted immediately before SMOTE. SMOTE operates within clusters. The GAN and cleaning steps operate on the combined training set.
+- ENN and Tomek Links remove only legitimate records. ENN removes a legitimate record if any of its three nearest neighbors is fraudulent. Tomek Links removes the legitimate member of a mutual nearest-neighbor pair with opposite labels. After SMOTE, synthetic fraud records can influence which legitimate records ENN removes. All 1,050 study runs recorded zero fraud removals.
+
+### BAF preprocessing and interpretation
+
+The loader fixes category levels from the full Base file before subsampling. It drops `month` and `device_fraud_count`. It treats −1 as missing in `prev_address_months_count`, `current_address_months_count`, `bank_months_count` and `device_distinct_emails_8w`, and adds a missing-value indicator for `prev_address_months_count`. Numerical medians are calculated on the selected subsample. Imputation and one-hot encoding occur before splitting.
+
+Negative values of `intended_balcon_amount` and values of −1 in `session_length_in_minutes` remain numeric inputs in the implementation. Question 7 of the [BAF datasheet](https://github.com/feedzai/bank-account-fraud/blob/main/documents/datasheet.pdf) identifies both as missing values. Augmentation operates on the numerical representation, so synthetic rows can contain fractional or otherwise invalid one-hot encodings.
+
+Some historical configurations used different subsamples. The recorded test-index checksums cover only the first 2,000 test positions within each reindexed subsample. Matching checksums cannot establish whether two test sets contain identical original applications. Table S5 therefore reports the BAF comparisons descriptively.
 
 ## Citation and data sources
 
 When citing this work, identify the manuscript and the repository commit used to obtain the code or results. [Project repository](https://github.com/basantnabil-hub/fraud-detection-pipeline-ordering)
 
-> Nabil, B.; Hassanein, E.E.; Mohy, N.N. A Pipeline Ordering Framework for Hybrid Data Augmentation and Cleaning in Fraud Detection Under Extreme Class Imbalance. Unpublished manuscript. Code and results: commit `4ec828c507ab9d5ba596087877c9d8154d9ec191`.
+> Radwan, B.N.; Hassanein, E.E.; Mohy, N.N. A Pipeline Ordering Framework for Hybrid Data Augmentation and Cleaning in Fraud Detection Under Extreme Class Imbalance. Unpublished manuscript. [Code and results at commit `4ec828c507ab9d5ba596087877c9d8154d9ec191`](https://github.com/basantnabil-hub/fraud-detection-pipeline-ordering/tree/4ec828c507ab9d5ba596087877c9d8154d9ec191).
 
 The ULB and BAF datasets are not redistributed in this archive. Obtain them from the original sources listed above and follow their respective terms of use.
