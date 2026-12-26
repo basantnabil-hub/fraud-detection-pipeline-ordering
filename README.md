@@ -359,6 +359,7 @@ A match establishes equality of the 30 recorded predictors and the label. It can
 
 - Precision, recall, F1-score, MCC and confusion counts in the per-seed CSVs use the fixed threshold of 0.35. PR-AUC is the trapezoidal area under the precision–recall curve (`precision_recall_curve` followed by `auc(recall, precision)`). ROC-AUC and PR-AUC use the scores across decision thresholds. For the paper, read PR-AUC from `metrics.AUC_PR` in each run record. The auxiliary `synthetic_quality` diagnostics are separate from the main evaluation.
 - Calculate the sample standard deviation across five seeds (`ddof=1`) for each reported value. Some historical summaries use population standard deviations and include the three exploratory configurations. Use the per-seed results for the manuscript and supplementary tables.
+- In each run record, `metrics.used_threshold` is 0.35 for the main classification results. The nested `metrics.default_threshold` object reports a separate diagnostic at 0.50. The historical field `operational_metrics.investigation_load` counts false positives only. To calculate total alerts at a given threshold, add the true and false positives at that threshold (`TP + FP`).
 - Each JSON’s top-level `threshold_analysis` holds metrics at 0.10 through 0.90 in 0.10 increments. Its `metrics` object holds the main result at 0.35. The saved XGBoost arrays contain 2,000 scores per run. Use the archived `Recall@0.5%` field for the 284-alert analysis. Profit fields in historical outputs use fixed illustrative cost assumptions.
 
 ## Software environment
