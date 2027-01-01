@@ -22,7 +22,7 @@ git clone https://github.com/basantnabil-hub/fraud-detection-pipeline-ordering.g
 cd fraud-detection-pipeline-ordering
 ```
 
-Start in the folder containing [Code/](Code/) and [Results/](Results/). Leave the six ZIP files inside the dataset folders compressed. The separate RAR file is optional. The examples below use the files in the repository directly.
+Start in the folder containing [Code/](Code/) and [Results/](Results/). Leave the six ZIP files inside the dataset folders compressed. The examples below use the files in the repository directly.
 
 ```bash
 python -m pip install pandas scipy
