@@ -1,0 +1,36 @@
+pipeline,configuration
+baseline,Baseline
+smote_only,SMOTE only
+gan_only,GAN only
+smote_gan,SMOTE-GAN
+gan_smote,GAN-SMOTE
+union,SMOTE+GAN
+smote_tomek,SMOTE-Tomek
+tomek_smote,Tomek-SMOTE
+gan_tomek,GAN-Tomek
+tomek_gan,Tomek-GAN
+smote_gan_tomek,SMOTE-GAN-Tomek
+gan_smote_tomek,GAN-SMOTE-Tomek
+smote_tomek_gan,SMOTE-Tomek-GAN
+tomek_smote_gan,Tomek-SMOTE-GAN
+tomek_gan_smote,Tomek-GAN-SMOTE
+smote_enn,SMOTE-ENN
+enn_smote,ENN-SMOTE
+gan_enn,GAN-ENN
+enn_gan,ENN-GAN
+smote_gan_enn,SMOTE-GAN-ENN
+gan_smote_enn,GAN-SMOTE-ENN
+smote_enn_gan,SMOTE-ENN-GAN
+enn_smote_gan,ENN-SMOTE-GAN
+enn_gan_smote,ENN-GAN-SMOTE
+gan_enn_smote,GAN-ENN-SMOTE
+cluster_smote_gan,Cluster-SMOTE-GAN
+cluster_gan_smote,Cluster-GAN-SMOTE
+cluster_smote_tomek_gan,Cluster-SMOTE-Tomek-GAN
+cluster_tomek_smote_gan,Cluster-Tomek-SMOTE-GAN
+cluster_smote_enn_gan,Cluster-SMOTE-ENN-GAN
+cluster_enn_smote_gan,Cluster-ENN-SMOTE-GAN
+cluster_smote_gan_enn,Cluster-SMOTE-GAN-ENN
+cluster_gan_smote_enn,Cluster-GAN-SMOTE-ENN
+cluster_gan_enn_smote,Cluster-GAN-ENN-SMOTE
+cluster_enn_gan_smote,Cluster-ENN-GAN-SMOTE
