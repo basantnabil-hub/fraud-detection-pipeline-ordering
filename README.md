@@ -454,9 +454,7 @@ A match establishes equality of the 30 recorded predictors and the label. It can
 
 ## Software environment
 
-The reported results come from the 1,050 runs completed in Google Colab on an NVIDIA T4 GPU from **6 to 27 June 2026**. The 6 June session used TensorFlow 2.19.0. Matplotlib 3.10.0 generated the archived plots. The dates in the ZIP filenames differ from the execution dates recorded in the individual JSON files.
-
-The table lists the software versions recorded in Google Colab during **selected ULB and BAF reruns on 31 October 2026 (UTC)**. The manuscript and supplementary tables use the June results throughout.
+The table lists the latest software versions recorded in Google Colab with an NVIDIA T4 GPU.
 
 | Software | Version | Software | Version |
 | --- | --- | --- | --- |
