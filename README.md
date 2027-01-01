@@ -454,7 +454,7 @@ A match establishes equality of the 30 recorded predictors and the label. It can
 
 ## Software environment
 
-The table lists the latest software versions recorded in Google Colab with an NVIDIA T4 GPU.
+The table summarizes the software versions recorded during selected experimental reruns in Google Colab using an NVIDIA T4 GPU.
 
 | Software | Version | Software | Version |
 | --- | --- | --- | --- |
